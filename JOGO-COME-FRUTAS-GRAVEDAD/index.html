@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Come Frutas de Gravidade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Bubblegum+Sans&display=swap" rel="stylesheet">
+    <style>
+        /* Reset and Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Fredoka One', 'Bubblegum Sans', 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #ffd93d, #ff8a80);
+            background-size: 400% 400%;
+            animation: rainbowGradient 6s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        /* Main Layout */
+        .main-wrapper {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            max-width: 800px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 30px;
+            padding: 20px;
+            width: 100%;
+            max-width: 650px;
+            text-align: center;
+            box-shadow: 
+                0 25px 50px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.6);
+            position: relative;
+            border: 3px solid rgba(255,255,255,0.4);
+            animation: containerGlow 4s ease-in-out infinite alternate;
+        }
+
+        /* Header Section */
+        .game-header {
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #ffd93d, #ff8a80, #ba68c8);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            margin-bottom: 10px;
+            animation: titleRainbow 3s ease infinite;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            font-weight: 400;
+            letter-spacing: 2px;
+            /* Fallback para navegadores que não suportam background-clip */
+            color: #ff6b6b;
+        }
+
+        .score-display {
+            font-size: clamp(1.2rem, 4vw, 2rem);
+            font-weight: 400;
+            color: #333;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Canvas Container */
+        .canvas-container {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            position: relative;
+        }
+
+        canvas {
+            border: 4px solid transparent;
+            border-radius: 25px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #B0E0E6 50%, #87CEEB 100%);
+            box-shadow: 
+                0 20px 40px rgba(0,0,0,0.2),
+                inset 0 2px 4px rgba(255,255,255,0.3);
+            max-width: 100%;
+            height: auto;
+            animation: canvasPulse 6s ease-in-out infinite;
+            display: block;
+        }
+
+        /* Controls */
+        .controls-info {
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            color: #555;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50px;
+            display: inline-block;
+            margin-top: 10px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            font-weight: 400;
+            border: 2px solid rgba(255,255,255,0.6);
+        }
+
+        /* Mobile Controls */
+        .mobile-controls {
+            display: none;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 300px;
+            margin-top: 15px;
+            gap: 20px;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            font-family: 'Fredoka One', 'Bubblegum Sans', 'Comic Sans MS', cursive, sans-serif;
+            font-weight: 400;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Game Over Modal */
+        .game-over-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #fff, #f8f9fa);
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.3);
+            border: 3px solid rgba(255,255,255,0.6);
+            animation: modalAppear 0.5s ease-out;
+        }
+
+        .modal-content h2 {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: #ff6b6b; /* Fallback */
+        }
+
+        .final-score {
+            font-size: clamp(1.2rem, 4vw, 1.8rem);
+            margin: 20px 0;
+            color: #333;
+            font-weight: 400;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            cursor: pointer;
+            font-family: 'Fredoka One', 'Bubblegum Sans', 'Comic Sans MS', cursive, sans-serif;
+            font-weight: 400;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Animations */
+        @keyframes rainbowGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes titleRainbow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes containerGlow {
+            0% { box-shadow: 0 25px 50px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.6); }
+            100% { box-shadow: 0 30px 60px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.8); }
+        }
+
+        @keyframes canvasPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes modalAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.8) translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 5px;
+            }
+            
+            .game-container {
+                padding: 15px;
+                margin: 5px;
+            }
+            
+            .controls-info {
+                display: none;
+            }
+            
+            .mobile-controls {
+                display: flex;
+            }
+            
+            canvas {
+                border-radius: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .modal-content {
+                padding: 30px 20px;
+                margin: 10px;
+            }
+            
+            .control-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 1.2rem;
+            }
+        }
+
+        /* Landscape orientation for mobile */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .main-wrapper {
+                flex-direction: row;
+                align-items: center;
+            }
+            
+            .game-container {
+                max-width: none;
+                width: 100%;
+            }
+            
+            canvas {
+                max-height: 300px;
+            }
+        }
+
+        /* Loading fallback */
+        .loading {
+            color: #666;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <main class="main-wrapper">
+        <div class="game-container">
+            <header class="game-header">
+                <h1>🍎 Come Frutas de Gravidade 🍊</h1>
+                <div class="score-display">
+                    Pontuação: <span id="score">0</span>
+                </div>
+            </header>
+
+            <div class="canvas-container">
+                <canvas id="gameCanvas" width="600" height="400"></canvas>
+            </div>
+
+            <div class="controls-info">
+                Use as setas ← → para mover o personagem
+            </div>
+            
+            <div class="mobile-controls">
+                <button class="control-btn" id="leftBtn">←</button>
+                <button class="control-btn" id="rightBtn">→</button>
+            </div>
+        </div>
+
+        <div class="game-over-modal" id="gameOver">
+            <div class="modal-content">
+                <h2>🎮 Fim de Jogo! 🎮</h2>
+                <p class="final-score">Pontuação Final: <span id="finalScore">0</span></p>
+                <button onclick="restartGame()">🚀 Jogar Novamente 🚀</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Wait for fonts to load
+        document.fonts.ready.then(() => {
+            console.log('Fonts loaded');
+        });
+
+        // Elementos do DOM
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+
+        // Ajustar canvas para dispositivos móveis
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const maxWidth = Math.min(600, container.clientWidth - 20);
+            const maxHeight = Math.min(400, window.innerHeight * 0.5);
+            
+            canvas.width = maxWidth;
+            canvas.height = maxHeight;
+            
+            // Reposicionar jogador
+            if (gameState.player) {
+                gameState.player.x = Math.min(gameState.player.x, canvas.width - gameState.player.width);
+                gameState.player.y = canvas.height - 60;
+            }
+        }
+
+        // Estado do jogo
+        let gameState = {
+            score: 0,
+            gameRunning: true,
+            player: {
+                x: 0,
+                y: 0,
+                width: 50,
+                height: 50,
+                speed: 5
+            },
+            fruits: [],
+            fruitTypes: [
+                { emoji: '🍎', points: 10 },
+                { emoji: '🍊', points: 15 },
+                { emoji: '🍌', points: 20 },
+                { emoji: '🍇', points: 25 },
+                { emoji: '🥝', points: 30 },
+                { emoji: '🍓', points: 35 },
+                { emoji: '🥭', points: 40 }
+            ],
+            lastFruitSpawn: 0,
+            spawnRate: 0.02
+        };
+
+        // Controles
+        const keys = {};
+        let mobileControls = {
+            left: false,
+            right: false
+        };
+
+        // Event listeners para controles desktop
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        // Event listeners para controles mobile
+        function setupMobileControls() {
+            // Left button
+            leftBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.left = true;
+                leftBtn.style.transform = 'scale(0.95)';
+            }, { passive: false });
+
+            leftBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.left = false;
+                leftBtn.style.transform = 'scale(1)';
+            }, { passive: false });
+
+            // Right button
+            rightBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.right = true;
+                rightBtn.style.transform = 'scale(0.95)';
+            }, { passive: false });
+
+            rightBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.right = false;
+                rightBtn.style.transform = 'scale(1)';
+            }, { passive: false });
+
+            // Mouse support
+            leftBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                mobileControls.left = true;
+                leftBtn.style.transform = 'scale(0.95)';
+            });
+
+            leftBtn.addEventListener('mouseup', (e) => {
+                e.preventDefault();
+                mobileControls.left = false;
+                leftBtn.style.transform = 'scale(1)';
+            });
+
+            rightBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                mobileControls.right = true;
+                rightBtn.style.transform = 'scale(0.95)';
+            });
+
+            rightBtn.addEventListener('mouseup', (e) => {
+                e.preventDefault();
+                mobileControls.right = false;
+                rightBtn.style.transform = 'scale(1)';
+            });
+        }
+
+        // Inicializar posição do jogador
+        function initializePlayer() {
+            gameState.player.x = canvas.width / 2 - 25;
+            gameState.player.y = canvas.height - 60;
+        }
+
+        // Função para criar uma nova fruta
+        function createFruit() {
+            const fruitType = gameState.fruitTypes[Math.floor(Math.random() * gameState.fruitTypes.length)];
+            return {
+                x: Math.random() * (canvas.width - 40),
+                y: -40,
+                width: 40,
+                height: 40,
+                speed: 2 + Math.random() * 3,
+                type: fruitType
+            };
+        }
+
+        // Função para detectar colisão
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Função para mover o jogador
+        function updatePlayer() {
+            const isLeftPressed = keys['ArrowLeft'] || mobileControls.left;
+            const isRightPressed = keys['ArrowRight'] || mobileControls.right;
+            
+            if (isLeftPressed && gameState.player.x > 0) {
+                gameState.player.x -= gameState.player.speed;
+            }
+            if (isRightPressed && gameState.player.x < canvas.width - gameState.player.width) {
+                gameState.player.x += gameState.player.speed;
+            }
+        }
+
+        // Função para atualizar as frutas
+        function updateFruits() {
+            if (Math.random() < gameState.spawnRate) {
+                gameState.fruits.push(createFruit());
+            }
+
+            for (let i = gameState.fruits.length - 1; i >= 0; i--) {
+                const fruit = gameState.fruits[i];
+                fruit.y += fruit.speed;
+
+                if (checkCollision(gameState.player, fruit)) {
+                    gameState.score += fruit.type.points;
+                    scoreElement.textContent = gameState.score;
+                    gameState.fruits.splice(i, 1);
+                    
+                    if (gameState.score % 100 === 0) {
+                        gameState.spawnRate = Math.min(0.05, gameState.spawnRate + 0.005);
+                    }
+                    continue;
+                }
+
+                if (fruit.y > canvas.height) {
+                    gameState.fruits.splice(i, 1);
+                    gameState.score = Math.max(0, gameState.score - 5);
+                    scoreElement.textContent = gameState.score;
+                }
+            }
+
+            if (gameState.fruits.length > 15) {
+                endGame();
+            }
+        }
+
+        // Função principal de atualização
+        function update() {
+            if (!gameState.gameRunning) return;
+            updatePlayer();
+            updateFruits();
+        }
+
+        // Função para desenhar o jogador
+        function drawPlayer() {
+            const player = gameState.player;
+            
+            // Sombra
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillRect(player.x + 3, player.y + 3, player.width, player.height);
+            
+            // Corpo da cesta
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Detalhes da cesta
+            ctx.fillStyle = '#A0522D';
+            for (let i = 0; i < 4; i++) {
+                ctx.fillRect(player.x + 5, player.y + 5 + (i * 10), player.width - 10, 4);
+            }
+            
+            // Rosto
+            ctx.fillStyle = '#FFE4B5';
+            ctx.fillRect(player.x + 10, player.y + 8, 30, 25);
+            
+            // Olhos
+            ctx.fillStyle = '#000';
+            ctx.fillRect(player.x + 15, player.y + 15, 4, 4);
+            ctx.fillRect(player.x + 31, player.y + 15, 4, 4);
+            
+            // Boca
+            ctx.fillStyle = '#FF6B6B';
+            ctx.beginPath();
+            ctx.arc(player.x + 25, player.y + 25, 6, 0, Math.PI);
+            ctx.fill();
+        }
+
+        // Função para desenhar as frutas
+        function drawFruits() {
+            gameState.fruits.forEach(fruit => {
+                // Sombra
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.font = 'bold 32px "Fredoka One", "Bubblegum Sans", "Comic Sans MS", cursive, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(fruit.type.emoji, fruit.x + fruit.width/2 + 2, fruit.y + fruit.height - 3);
+                
+                // Fruta
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 35px "Fredoka One", "Bubblegum Sans", "Comic Sans MS", cursive, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(fruit.type.emoji, fruit.x + fruit.width/2, fruit.y + fruit.height - 5);
+            });
+        }
+
+        // Função para desenhar o fundo
+        function drawBackground() {
+            // Gradiente mais vibrante
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(0.3, '#98D8E8');
+            gradient.addColorStop(0.7, '#B0E0E6');
+            gradient.addColorStop(1, '#87CEEB');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Nuvens mais coloridas
+            const cloudColors = ['rgba(255, 255, 255, 0.9)', 'rgba(255, 240, 245, 0.8)', 'rgba(240, 255, 255, 0.8)'];
+            
+            for (let i = 0; i < 3; i++) {
+                ctx.fillStyle = cloudColors[i % cloudColors.length];
+                
+                const baseX = (canvas.width / 4) * (i + 1);
+                const baseY = 60 + (i * 30);
+                const time = Date.now() * 0.001;
+                const offsetX = Math.sin(time + i) * 10;
+                
+                ctx.beginPath();
+                ctx.arc(baseX + offsetX, baseY, 20 + i * 5, 0, Math.PI * 2);
+                ctx.arc(baseX + 25 + offsetX, baseY, 30 + i * 5, 0, Math.PI * 2);
+                ctx.arc(baseX + 50 + offsetX, baseY, 20 + i * 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Função principal de renderização
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBackground();
+            drawPlayer();
+            drawFruits();
+        }
+
+        // Função para terminar o jogo
+        function endGame() {
+            gameState.gameRunning = false;
+            finalScoreElement.textContent = gameState.score;
+            gameOverElement.style.display = 'flex';
+        }
+
+        // Função para reiniciar o jogo
+        function restartGame() {
+            gameState.score = 0;
+            gameState.gameRunning = true;
+            gameState.fruits = [];
+            gameState.spawnRate = 0.02;
+            initializePlayer();
+            scoreElement.textContent = '0';
+            gameOverElement.style.display = 'none';
+        }
+
+        // Loop principal do jogo
+        function gameLoop() {
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event listeners para redimensionamento
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(resizeCanvas, 100);
+        });
+
+        // Prevenir comportamentos indesejados no mobile
+        document.addEventListener('touchmove', (e) => {
+            if (e.scale !== 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Inicializar o jogo
+        function initGame() {
+            try {
+                resizeCanvas();
+                initializePlayer();
+                setupMobileControls();
+                gameLoop();
+                console.log('Jogo inicializado com sucesso!');
+            } catch (error) {
+                console.error('Erro ao inicializar o jogo:', error);
+            }
+        }
+
+        // Aguardar carregamento completo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initGame);
+        } else {
+            initGame();
+        }
+
+        // Aguardar carregamento das fontes
+        document.fonts.ready.then(() => {
+            console.log('Fontes carregadas');
+        }).catch(error => {
+            console.warn('Erro ao carregar fontes:', error);
+        });
+    </script>
+</body>
+</html>
